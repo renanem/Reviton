@@ -12,6 +12,10 @@ let cachedOperations: Promise<SceneOperations> | null = null
 export function getSceneStore(): Promise<SceneStore> {
   if (!cachedStore) {
     cachedStore = (async () => {
+      if (process.env.PASCAL_SCENE_STORE === 'supabase') {
+        const mod = await import('./supabase-scene-store')
+        return new mod.SupabaseSceneStore(process.env)
+      }
       const mod = (await import('@pascal-app/mcp/storage')) as {
         createSceneStore: (env?: NodeJS.ProcessEnv) => Promise<SceneStore>
       }

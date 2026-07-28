@@ -10,6 +10,16 @@ import { useCallback, useMemo, useRef } from 'react'
 import type { Vector3 } from 'three'
 import { stripTransient } from './placement-math'
 
+type LocalMepMetadata = {
+  isLocalMepFamily: true
+  mep: {
+    system: string
+    hosting: string
+    hostMode: string
+    sourceFile?: string
+  }
+}
+
 interface OriginalState {
   position: [number, number, number]
   rotation: [number, number, number]
@@ -75,7 +85,7 @@ export function useDraftNode(): DraftNodeHandle {
         name: asset.name,
         asset,
         parentId: currentLevelId,
-        metadata: { isTransient: true },
+        metadata: { ...buildLocalMepMetadata(asset), isTransient: true },
         ...(slots ? { slots } : {}),
       })
 
@@ -274,4 +284,36 @@ export function useDraftNode(): DraftNodeHandle {
     }),
     [create, adopt, commit, destroy],
   )
+}
+
+function buildLocalMepMetadata(asset: AssetInput): Partial<LocalMepMetadata> {
+  if (!(typeof asset.id === 'string' && asset.id.startsWith('local-mep:'))) return {}
+  return {
+    isLocalMepFamily: true,
+    mep: {
+      system: inferMepSystem(asset),
+      hosting: asset.attachTo === 'ceiling' ? 'ceiling' : asset.attachTo ? 'wall' : 'free',
+      hostMode: asset.attachTo === 'ceiling' ? 'ceiling' : asset.attachTo ? 'wall' : 'free',
+      sourceFile: asset.name,
+    },
+  }
+}
+
+function inferMepSystem(asset: AssetInput): string {
+  const haystack = `${asset.name} ${(asset.tags ?? []).join(' ')}`.toLowerCase()
+  if (haystack.includes('gas')) return 'Gas'
+  if (haystack.includes('elétr') || haystack.includes('eletr') || haystack.includes('power')) {
+    return 'Electrical Power'
+  }
+  if (haystack.includes('boiler') || haystack.includes('quente')) return 'Hot Water'
+  if (
+    haystack.includes('esgoto') ||
+    haystack.includes('sanitary') ||
+    haystack.includes('dwv') ||
+    haystack.includes('trap')
+  ) {
+    return 'Sanitary'
+  }
+  if (haystack.includes('vent')) return 'Vent'
+  return 'Cold Water'
 }

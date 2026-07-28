@@ -1,4 +1,9 @@
 import type { ParametricDescriptor } from '@pascal-app/core'
+import {
+  MepPathElevationField,
+  MepRunHostingField,
+  MepRunLevelField,
+} from '../shared/mep-instance-fields'
 import type { WaterLineNode } from './schema'
 
 export const waterLineParametrics: ParametricDescriptor<WaterLineNode> = {
@@ -30,6 +35,14 @@ export const waterLineParametrics: ParametricDescriptor<WaterLineNode> = {
           kind: 'enum',
           options: ['pex', 'copper', 'cpvc', 'pvc'],
         },
+      ],
+    },
+    {
+      label: 'MEP Instance',
+      fields: [
+        { key: 'levelId', kind: 'custom', component: MepRunLevelField },
+        { key: 'hosting', kind: 'custom', component: MepRunHostingField },
+        { key: 'elevation', kind: 'custom', component: MepPathElevationField },
       ],
     },
   ],

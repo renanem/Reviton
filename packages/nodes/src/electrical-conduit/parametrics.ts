@@ -1,4 +1,9 @@
 import type { ParametricDescriptor } from '@pascal-app/core'
+import {
+  MepPathElevationField,
+  MepRunHostingField,
+  MepRunLevelField,
+} from '../shared/mep-instance-fields'
 import type { ElectricalConduitNode } from './schema'
 
 export const electricalConduitParametrics: ParametricDescriptor<ElectricalConduitNode> = {
@@ -30,6 +35,14 @@ export const electricalConduitParametrics: ParametricDescriptor<ElectricalCondui
           kind: 'enum',
           options: ['emt', 'pvc', 'flex'],
         },
+      ],
+    },
+    {
+      label: 'MEP Instance',
+      fields: [
+        { key: 'levelId', kind: 'custom', component: MepRunLevelField },
+        { key: 'hosting', kind: 'custom', component: MepRunHostingField },
+        { key: 'elevation', kind: 'custom', component: MepPathElevationField },
       ],
     },
   ],

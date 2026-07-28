@@ -73,7 +73,11 @@ function isMovableNode(node: AnyNode | null): node is MovableNode {
   return !!node && MOVABLE_TYPES.has(node.type)
 }
 
-function panelForType(type: string | null, footer?: React.ReactNode) {
+function panelForType(
+  type: string | null,
+  footer?: React.ReactNode,
+  canEditField?: (nodeKind: string, fieldKey: string) => boolean,
+) {
   if (!type) return null
   // Every kind now renders through `<ParametricInspector>`, which either
   // composes auto-derived editors from `parametrics.groups` or lazy-
@@ -83,7 +87,12 @@ function panelForType(type: string | null, footer?: React.ReactNode) {
   // future cases where we might want a non-registry fallback (e.g.
   // reference scale, paint mode); leave the function shape intact.
   void type
-  return <ParametricInspector footer={footer} />
+  return (
+    <ParametricInspector
+      canEditField={canEditField ? (fieldKey) => canEditField(type, fieldKey) : undefined}
+      footer={footer}
+    />
+  )
 }
 
 function MobilePanelLayer({
@@ -167,7 +176,13 @@ function MobilePanelLayer({
   )
 }
 
-export function PanelManager({ inspectorFooter }: { inspectorFooter?: React.ReactNode }) {
+export function PanelManager({
+  inspectorFooter,
+  canEditField,
+}: {
+  inspectorFooter?: React.ReactNode
+  canEditField?: (nodeKind: string, fieldKey: string) => boolean
+}) {
   const isMobile = useIsMobile()
   const selectedIds = useViewer((s) => s.selection.selectedIds)
   const selectedZoneId = useViewer((s) => s.selection.zoneId)
@@ -194,7 +209,7 @@ export function PanelManager({ inspectorFooter }: { inspectorFooter?: React.Reac
       <MobilePanelLayer
         isReference={false}
         node={selectedNode}
-        panel={panelForType(selectedNodeType)}
+        panel={panelForType(selectedNodeType, undefined, canEditField)}
       />
     )
   }
@@ -211,9 +226,10 @@ export function PanelManager({ inspectorFooter }: { inspectorFooter?: React.Reac
         key={selectedZoneId}
         nodeId={selectedZoneId as AnyNodeId}
         onClose={() => setSelection({ zoneId: null })}
+        canEditField={canEditField ? (fieldKey) => canEditField('zone', fieldKey) : undefined}
       />
     )
   }
 
-  return panelForType(selectedNodeType, inspectorFooter)
+  return panelForType(selectedNodeType, inspectorFooter, canEditField)
 }

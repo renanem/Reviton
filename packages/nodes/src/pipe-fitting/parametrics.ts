@@ -1,4 +1,9 @@
 import type { AnyNode, AnyNodeId, ParametricDescriptor, PipeSegmentNode } from '@pascal-app/core'
+import {
+  MepPositionElevationField,
+  MepRunHostingField,
+  MepRunLevelField,
+} from '../shared/mep-instance-fields'
 import { getPipeFittingPorts } from './ports'
 import type { PipeFittingNode } from './schema'
 
@@ -105,6 +110,14 @@ export const pipeFittingParametrics: ParametricDescriptor<PipeFittingNode> = {
       fields: [
         { key: 'position', kind: 'vec3' },
         { key: 'rotation', kind: 'vec3' },
+      ],
+    },
+    {
+      label: 'MEP Instance',
+      fields: [
+        { key: 'levelId', kind: 'custom', component: MepRunLevelField },
+        { key: 'hosting', kind: 'custom', component: MepRunHostingField },
+        { key: 'elevation', kind: 'custom', component: MepPositionElevationField },
       ],
     },
   ],

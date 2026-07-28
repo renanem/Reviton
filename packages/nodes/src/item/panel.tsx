@@ -13,7 +13,40 @@ import {
 } from '@pascal-app/editor'
 import { useViewer } from '@pascal-app/viewer'
 import { Copy, Link, Link2Off, Move, Trash2 } from 'lucide-react'
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
+
+const MEP_SYSTEMS = [
+  'Cold Water',
+  'Hot Water',
+  'Sanitary',
+  'Vent',
+  'Storm',
+  'Gas',
+  'Electrical Power',
+  'Electrical Lighting',
+  'Data',
+] as const
+
+const MEP_HOSTING = [
+  { value: 'free', label: 'Free' },
+  { value: 'face', label: 'Host on Face' },
+  { value: 'wall', label: 'Wall' },
+  { value: 'ceiling', label: 'Ceiling' },
+  { value: 'floor', label: 'Floor' },
+] as const
+
+type MepMetadata = {
+  system?: string
+  levelId?: string
+  elevation?: number
+  hosting?: (typeof MEP_HOSTING)[number]['value']
+  hostMode?: string
+}
+
+type MetadataRecord = Record<string, unknown> & {
+  mep?: MepMetadata
+  isLocalMepFamily?: boolean
+}
 
 /**
  * Stage E inspector for item. 1:1 port of the legacy
@@ -38,6 +71,11 @@ export default function ItemPanel() {
   const node = useScene((s) =>
     selectedId ? (s.nodes[selectedId as AnyNode['id']] as ItemNode | undefined) : undefined,
   )
+  const levels = useScene((s) =>
+    Object.values(s.nodes)
+      .filter((n): n is Extract<AnyNode, { type: 'level' }> => n.type === 'level')
+      .sort((a, b) => (a.level ?? 0) - (b.level ?? 0)),
+  )
 
   const [uniformScale, setUniformScale] = useState(true)
   const nodeRef = useRef(node)
@@ -59,6 +97,47 @@ export default function ItemPanel() {
       }
     },
     [selectedId],
+  )
+
+  const isLocalMepFamily =
+    typeof node?.asset.id === 'string' &&
+    (node.asset.id.startsWith('local-mep:') ||
+      ((node.metadata as MetadataRecord | undefined)?.isLocalMepFamily ?? false))
+
+  const mep = ((node?.metadata as MetadataRecord | undefined)?.mep ?? {}) as MepMetadata
+
+  const currentLevelId = useMemo(() => {
+    if (!node) return null
+    if (mep.levelId) return mep.levelId
+    let current: AnyNode | undefined = node
+    const nodes = useScene.getState().nodes
+    while (current?.parentId) {
+      const parent: AnyNode | undefined = nodes[current.parentId as AnyNode['id']]
+      if (parent?.type === 'level') return parent.id
+      current = parent
+    }
+    return levels[0]?.id ?? null
+  }, [levels, mep.levelId, node])
+
+  const handleMepUpdate = useCallback(
+    (updates: MepMetadata, nodePatch: Partial<ItemNode> = {}) => {
+      if (!selectedId) return
+      const n = nodeRef.current
+      if (!n) return
+      const metadata = (n.metadata ?? {}) as MetadataRecord satisfies MetadataRecord
+      handleUpdate({
+        ...nodePatch,
+        metadata: {
+          ...metadata,
+          isLocalMepFamily: true,
+          mep: {
+            ...(metadata.mep ?? {}),
+            ...updates,
+          },
+        },
+      } as Partial<ItemNode>)
+    },
+    [handleUpdate, selectedId],
   )
 
   const handleClose = useCallback(() => {
@@ -155,6 +234,64 @@ export default function ItemPanel() {
           value={Math.round(node.position[2] * 100) / 100}
         />
       </PanelSection>
+
+      {isLocalMepFamily && (
+        <PanelSection title="MEP Instance">
+          <SelectRow
+            label="System"
+            onChange={(value) => handleMepUpdate({ system: value })}
+            options={MEP_SYSTEMS.map((system) => ({ label: system, value: system }))}
+            value={mep.system ?? MEP_SYSTEMS[0]}
+          />
+
+          <SelectRow
+            label="Level"
+            onChange={(levelId) => {
+              handleMepUpdate({ levelId }, { parentId: levelId as ItemNode['parentId'] })
+            }}
+            options={levels.map((level) => ({
+              label: level.name ?? `Level ${level.level ?? ''}`,
+              value: level.id,
+            }))}
+            value={currentLevelId ?? ''}
+          />
+
+          <SelectRow
+            label="Hosting"
+            onChange={(hosting) => {
+              const attachTo =
+                hosting === 'wall' ? 'wall-side' : hosting === 'ceiling' ? 'ceiling' : undefined
+              handleMepUpdate(
+                { hosting: hosting as MepMetadata['hosting'], hostMode: hosting },
+                {
+                  asset: {
+                    ...node.asset,
+                    attachTo,
+                  },
+                },
+              )
+            }}
+            options={MEP_HOSTING}
+            value={mep.hosting ?? mep.hostMode ?? 'free'}
+          />
+
+          <SliderControl
+            label="Elevation"
+            max={Math.max(node.position[1] + 3, 6)}
+            min={-3}
+            onChange={(value) => {
+              handleMepUpdate(
+                { elevation: value },
+                { position: [node.position[0], value, node.position[2]] },
+              )
+            }}
+            precision={2}
+            step={0.01}
+            unit="m"
+            value={Math.round((mep.elevation ?? node.position[1]) * 100) / 100}
+          />
+        </PanelSection>
+      )}
 
       <PanelSection title="Rotation">
         <SliderControl
@@ -324,5 +461,34 @@ export default function ItemPanel() {
         </ActionGroup>
       </PanelSection>
     </PanelWrapper>
+  )
+}
+
+function SelectRow({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string
+  value: string
+  options: readonly { label: string; value: string }[]
+  onChange: (value: string) => void
+}) {
+  return (
+    <label className="flex h-8 items-center gap-2 rounded-lg px-2 text-xs hover:bg-white/5">
+      <span className="min-w-16 text-muted-foreground">{label}</span>
+      <select
+        className="min-w-0 flex-1 rounded-md border border-border/60 bg-background px-2 py-1 text-foreground outline-none"
+        onChange={(event) => onChange(event.target.value)}
+        value={value}
+      >
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+    </label>
   )
 }

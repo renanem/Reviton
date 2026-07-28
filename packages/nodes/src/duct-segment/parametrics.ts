@@ -1,6 +1,11 @@
 import { type DuctFittingNode, type ParametricDescriptor, useScene } from '@pascal-app/core'
 import { Vector3 } from 'three'
 import { getDuctFittingPorts } from '../duct-fitting/ports'
+import {
+  MepPathElevationField,
+  MepRunHostingField,
+  MepRunLevelField,
+} from '../shared/mep-instance-fields'
 import { rollToContinueAcrossElbow } from './geometry'
 import type { DuctSegmentNode } from './schema'
 
@@ -167,6 +172,14 @@ export const ductSegmentParametrics: ParametricDescriptor<DuctSegmentNode> = {
           step: 0.5,
           visibleIf: (n) => n.insulated,
         },
+      ],
+    },
+    {
+      label: 'MEP Instance',
+      fields: [
+        { key: 'levelId', kind: 'custom', component: MepRunLevelField },
+        { key: 'hosting', kind: 'custom', component: MepRunHostingField },
+        { key: 'elevation', kind: 'custom', component: MepPathElevationField },
       ],
     },
   ],

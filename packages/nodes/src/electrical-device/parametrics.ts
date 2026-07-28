@@ -1,4 +1,9 @@
 import type { ParametricDescriptor } from '@pascal-app/core'
+import {
+  MepPositionElevationField,
+  MepRunHostingField,
+  MepRunLevelField,
+} from '../shared/mep-instance-fields'
 import type { ElectricalDeviceNode } from './schema'
 
 export const electricalDeviceParametrics: ParametricDescriptor<ElectricalDeviceNode> = {
@@ -17,6 +22,14 @@ export const electricalDeviceParametrics: ParametricDescriptor<ElectricalDeviceN
           kind: 'enum',
           options: ['wall', 'ceiling', 'floor'],
         },
+      ],
+    },
+    {
+      label: 'MEP Instance',
+      fields: [
+        { key: 'levelId', kind: 'custom', component: MepRunLevelField },
+        { key: 'hosting', kind: 'custom', component: MepRunHostingField },
+        { key: 'elevation', kind: 'custom', component: MepPositionElevationField },
       ],
     },
   ],

@@ -10,9 +10,11 @@
 // idempotent under HMR.
 import '../lib/bootstrap'
 import { type ReactNode, useEffect } from 'react'
+import { getSupabaseClient } from '@/lib/supabase'
 import { useAuth } from '@/store/use-auth'
 import { usePermissions } from '@/store/use-permissions'
-import { getSupabaseClient } from '@/lib/supabase'
+
+const MOCK_AUTH_ENABLED = process.env.NEXT_PUBLIC_AUTH_MODE === 'mock'
 
 export function ClientBootstrap({ children }: { children: ReactNode }) {
   useEffect(() => {
@@ -25,11 +27,25 @@ export function ClientBootstrap({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     // Initialize auth session and subscribe to changes.
-    useAuth.getState().init()
+    void useAuth
+      .getState()
+      .init()
+      .then(() => {
+        if (MOCK_AUTH_ENABLED) {
+          const role = useAuth.getState().profile?.role ?? 'viewer'
+          usePermissions.getState().loadForGroups([role])
+        }
+      })
+
+    if (MOCK_AUTH_ENABLED) {
+      return
+    }
 
     // When auth state changes, reload permissions for the user's groups.
     const sb = getSupabaseClient()
-    const { data: { subscription } } = sb.auth.onAuthStateChange(async (event, session) => {
+    const {
+      data: { subscription },
+    } = sb.auth.onAuthStateChange(async (event, session) => {
       if (session?.user) {
         const { data: memberRows } = await sb
           .from('group_members')
@@ -41,7 +57,9 @@ export function ClientBootstrap({ children }: { children: ReactNode }) {
         usePermissions.getState().clear()
       }
     })
-    return () => { subscription.unsubscribe() }
+    return () => {
+      subscription.unsubscribe()
+    }
   }, [])
 
   return children

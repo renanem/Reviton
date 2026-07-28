@@ -1,10 +1,12 @@
 'use client'
 
 import { Editor, ItemsPanel } from '@pascal-app/editor'
-import { Hammer, Layers, Package, Settings } from 'lucide-react'
+import { Hammer, Layers, Package, Settings, ShieldCheck } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { BuildTab } from '@/components/build-tab'
+import { useAuth } from '@/store/use-auth'
 import {
   CommunityViewerToolbarLeft,
   CommunityViewerToolbarRight,
@@ -86,7 +88,31 @@ const SIDEBAR_TABS = [
 
 const PROJECT_ID = 'local-editor'
 
+function AdminPanel() {
+  const router = useRouter()
+  return (
+    <div className="flex flex-col gap-3 p-4">
+      <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Admin</p>
+      <button
+        className="flex w-full items-center gap-2 rounded-lg border border-border/50 px-3 py-2 text-sm hover:bg-accent/40 transition-colors"
+        onClick={() => router.push('/admin')}
+        type="button"
+      >
+        <ShieldCheck className="h-4 w-4 shrink-0 text-muted-foreground" />
+        Painel Admin
+      </button>
+    </div>
+  )
+}
+
 export default function Home() {
+  const { profile } = useAuth()
+  const isAdmin = profile?.role === 'admin'
+
+  const extraSidebarPanels = isAdmin
+    ? [{ id: 'admin', icon: <ShieldCheck className="h-5 w-5" />, label: 'Admin', component: AdminPanel }]
+    : []
+
   return (
     <div className="relative h-screen w-screen">
       {PROJECT_ID === 'local-editor' && (
@@ -106,6 +132,7 @@ export default function Home() {
         </div>
       )}
       <Editor
+        extraSidebarPanels={extraSidebarPanels}
         layoutVersion="v2"
         projectId={PROJECT_ID}
         sidebarTabs={SIDEBAR_TABS}

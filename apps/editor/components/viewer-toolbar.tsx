@@ -42,6 +42,7 @@ import Image from 'next/image'
 import { type ReactNode, useCallback } from 'react'
 import { flushSync } from 'react-dom'
 import { cn } from '@/lib/utils'
+import { IfcImportButton } from './ifc-import-button'
 import { Tooltip, TooltipContent, TooltipTrigger } from './toolbar-tooltip'
 
 const TOOLBAR_CONTAINER =
@@ -519,6 +520,7 @@ export function CommunityViewerToolbarRight() {
       <div className="my-1.5 w-px bg-border/50" />
       <DisplayMenu />
       <div className="my-1.5 w-px bg-border/50" />
+      <IfcImportButton />
       <WalkthroughButton />
       <PreviewButton />
     </div>

@@ -1,4 +1,9 @@
 import type { ParametricDescriptor } from '@pascal-app/core'
+import {
+  MepPathElevationField,
+  MepRunHostingField,
+  MepRunLevelField,
+} from '../shared/mep-instance-fields'
 import type { PipeSegmentNode } from './schema'
 
 export const pipeSegmentParametrics: ParametricDescriptor<PipeSegmentNode> = {
@@ -30,6 +35,14 @@ export const pipeSegmentParametrics: ParametricDescriptor<PipeSegmentNode> = {
           kind: 'enum',
           options: ['pvc', 'abs', 'cast-iron'],
         },
+      ],
+    },
+    {
+      label: 'MEP Instance',
+      fields: [
+        { key: 'levelId', kind: 'custom', component: MepRunLevelField },
+        { key: 'hosting', kind: 'custom', component: MepRunHostingField },
+        { key: 'elevation', kind: 'custom', component: MepPathElevationField },
       ],
     },
   ],

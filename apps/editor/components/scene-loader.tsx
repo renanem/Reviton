@@ -15,6 +15,8 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useAuditLogger } from '@/hooks/use-audit-logger'
+import { useAuth } from '@/store/use-auth'
+import { usePermissions } from '@/store/use-permissions'
 import { BuildTab } from './build-tab'
 import { CommunityViewerToolbarLeft, CommunityViewerToolbarRight } from './viewer-toolbar'
 
@@ -95,6 +97,8 @@ function sceneGraphSignature(graph: SceneGraphWithCollections): string {
 export function SceneLoader({ initialScene, meta }: SceneLoaderProps) {
   useAuditLogger(meta.id)
   const router = useRouter()
+  const isAdmin = useAuth((s) => s.isAdmin())
+  const canWrite = usePermissions((s) => s.canWrite)
   const versionRef = useRef(meta.version)
   const lastRemoteGraphJsonRef = useRef<string | null>(null)
   const suppressRemoteSaveUntilRef = useRef(0)
@@ -233,6 +237,7 @@ export function SceneLoader({ initialScene, meta }: SceneLoaderProps) {
         </Link>
       </div>
       <Editor
+        canEditField={(nodeKind, fieldKey) => isAdmin || canWrite(nodeKind, fieldKey)}
         layoutVersion="v2"
         onLoad={handleLoad}
         onSave={handleSave}

@@ -1,4 +1,9 @@
 import type { ParametricDescriptor } from '@pascal-app/core'
+import {
+  MepPositionElevationField,
+  MepRunHostingField,
+  MepRunLevelField,
+} from '../shared/mep-instance-fields'
 import type { HvacEquipmentNode } from './schema'
 
 export const hvacEquipmentParametrics: ParametricDescriptor<HvacEquipmentNode> = {
@@ -98,6 +103,14 @@ export const hvacEquipmentParametrics: ParametricDescriptor<HvacEquipmentNode> =
           step: 1,
           visibleIf: (n) => n.equipmentType !== 'condenser' && n.returnShape !== 'round',
         },
+      ],
+    },
+    {
+      label: 'MEP Instance',
+      fields: [
+        { key: 'levelId', kind: 'custom', component: MepRunLevelField },
+        { key: 'hosting', kind: 'custom', component: MepRunHostingField },
+        { key: 'elevation', kind: 'custom', component: MepPositionElevationField },
       ],
     },
   ],

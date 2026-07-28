@@ -4,6 +4,13 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { Suspense, useState } from 'react'
 import { useAuth } from '@/store/use-auth'
 
+const MOCK_AUTH_ENABLED = process.env.NEXT_PUBLIC_AUTH_MODE === 'mock'
+const MOCK_USERS = [
+  { label: 'Admin', email: 'admin', password: 'admin' },
+  { label: 'Editor', email: 'editor', password: 'editor' },
+  { label: 'Viewer', email: 'viewer', password: 'viewer' },
+]
+
 function LoginForm() {
   const router = useRouter()
   const params = useSearchParams()
@@ -28,13 +35,45 @@ function LoginForm() {
     }
   }
 
+  const loginAs = async (email: string, password: string) => {
+    setEmail(email)
+    setPassword(password)
+    setLoading(true)
+    setError(null)
+    const { error } = await signIn(email, password)
+    if (error) {
+      setError(error)
+      setLoading(false)
+    } else {
+      router.replace(next)
+    }
+  }
+
   return (
     <div className="flex min-h-screen items-center justify-center bg-background p-4">
       <div className="w-full max-w-sm rounded-2xl border border-border/60 bg-background p-8 shadow-xl">
         <div className="mb-8 text-center">
           <h1 className="font-bold text-2xl text-foreground">Sign in</h1>
-          <p className="mt-1 text-muted-foreground text-sm">Enter your credentials to continue</p>
+          <p className="mt-1 text-muted-foreground text-sm">
+            {MOCK_AUTH_ENABLED ? 'Choose a local test user' : 'Enter your credentials to continue'}
+          </p>
         </div>
+
+        {MOCK_AUTH_ENABLED && (
+          <div className="mb-5 grid grid-cols-3 gap-2">
+            {MOCK_USERS.map((user) => (
+              <button
+                className="rounded-lg border border-border/60 bg-accent/30 px-3 py-2 font-medium text-foreground text-xs transition-colors hover:bg-accent/60"
+                disabled={loading}
+                key={user.email}
+                onClick={() => loginAs(user.email, user.password)}
+                type="button"
+              >
+                {user.label}
+              </button>
+            ))}
+          </div>
+        )}
 
         <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
           <div className="flex flex-col gap-1.5">

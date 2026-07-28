@@ -6,10 +6,54 @@ import type { AuditLogEntry } from '@/lib/supabase-types'
 
 const PAGE_SIZE = 50
 
+function formatValue(v: AuditLogEntry['old_value']): string {
+  if (v === null || v === undefined || v === '') return 'vazio'
+  if (typeof v === 'object') return JSON.stringify(v)
+  return String(v)
+}
+
+function relativeTime(iso: string): string {
+  const diffMs = Date.now() - new Date(iso).getTime()
+  const sec = Math.round(diffMs / 1000)
+  if (sec < 10) return 'agora mesmo'
+  if (sec < 60) return `há ${sec}s`
+  const min = Math.round(sec / 60)
+  if (min < 60) return `há ${min}min`
+  const hr = Math.round(min / 60)
+  if (hr < 24) return `há ${hr}h`
+  const day = Math.round(hr / 24)
+  if (day < 7) return `há ${day}d`
+  return new Date(iso).toLocaleDateString()
+}
+
+function humanizeKey(key: string): string {
+  return key
+    .replace(/_/g, ' ')
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .replace(/\b\w/g, (c) => c.toUpperCase())
+}
+
+function describe(e: AuditLogEntry): string {
+  const who = e.user_name || 'Alguém'
+  const what = e.node_label || `${e.node_kind} ${e.node_id.slice(0, 8)}`
+  const field = e.field_label || (e.field_key ? humanizeKey(e.field_key) : null)
+
+  if (e.action === 'create') return `${who} criou ${what}`
+  if (e.action === 'delete') return `${who} excluiu ${what}`
+  if (field) return `${who} alterou ${field} de ${what}`
+  return `${who} atualizou ${what}`
+}
+
+const actionDot: Record<AuditLogEntry['action'], string> = {
+  create: 'bg-green-400',
+  update: 'bg-blue-400',
+  delete: 'bg-red-400',
+}
+
 export function AuditLogTab() {
   const [entries, setEntries] = useState<AuditLogEntry[]>([])
   const [loading, setLoading] = useState(true)
-  const [filter, setFilter] = useState({ sceneId: '', userId: '', nodeKind: '', action: '' })
+  const [filter, setFilter] = useState({ sceneId: '', userId: '', action: '' })
   const [page, setPage] = useState(0)
   const [hasMore, setHasMore] = useState(false)
 
@@ -24,7 +68,6 @@ export function AuditLogTab() {
 
     if (filter.sceneId) q = q.eq('scene_id', filter.sceneId)
     if (filter.userId) q = q.eq('user_id', filter.userId)
-    if (filter.nodeKind) q = q.eq('node_kind', filter.nodeKind)
     if (filter.action) q = q.eq('action', filter.action as AuditLogEntry['action'])
 
     const { data } = await q
@@ -41,91 +84,60 @@ export function AuditLogTab() {
 
   useEffect(() => { load(true) }, [filter])
 
-  const formatValue = (v: AuditLogEntry['old_value']): string => {
-    if (v === null || v === undefined) return '—'
-    if (typeof v === 'object') return JSON.stringify(v)
-    return String(v)
-  }
-
-  const actionColor = (action: string) => {
-    if (action === 'create') return 'text-green-400'
-    if (action === 'delete') return 'text-red-400'
-    return 'text-blue-400'
-  }
-
   return (
     <div className="flex flex-col gap-4">
-      {/* Filters */}
       <div className="flex flex-wrap gap-3">
-        {[
-          { key: 'sceneId', placeholder: 'Scene ID' },
-          { key: 'nodeKind', placeholder: 'Node kind (e.g. wall)' },
-          { key: 'userId', placeholder: 'User ID' },
-        ].map(({ key, placeholder }) => (
-          <input
-            className="rounded-lg border border-border/50 bg-accent/20 px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-foreground/20"
-            key={key}
-            onChange={(e) => setFilter((prev) => ({ ...prev, [key]: e.target.value }))}
-            placeholder={placeholder}
-            value={filter[key as keyof typeof filter]}
-          />
-        ))}
+        <input
+          className="rounded-lg border border-border/50 bg-accent/20 px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-foreground/20"
+          onChange={(e) => setFilter((prev) => ({ ...prev, sceneId: e.target.value }))}
+          placeholder="Scene ID"
+          value={filter.sceneId}
+        />
+        <input
+          className="rounded-lg border border-border/50 bg-accent/20 px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-foreground/20"
+          onChange={(e) => setFilter((prev) => ({ ...prev, userId: e.target.value }))}
+          placeholder="User ID"
+          value={filter.userId}
+        />
         <select
           className="rounded-lg border border-border/50 bg-accent/20 px-3 py-1.5 text-sm"
           onChange={(e) => setFilter((prev) => ({ ...prev, action: e.target.value }))}
           value={filter.action}
         >
-          <option value="">All actions</option>
-          <option value="create">Create</option>
-          <option value="update">Update</option>
-          <option value="delete">Delete</option>
+          <option value="">Todas as ações</option>
+          <option value="create">Criação</option>
+          <option value="update">Alteração</option>
+          <option value="delete">Exclusão</option>
         </select>
       </div>
 
       {loading && entries.length === 0 ? (
-        <div className="py-8 text-center text-muted-foreground text-sm">Loading…</div>
+        <div className="py-8 text-center text-muted-foreground text-sm">Carregando…</div>
       ) : entries.length === 0 ? (
-        <div className="py-8 text-center text-muted-foreground text-sm">No entries found.</div>
+        <div className="py-8 text-center text-muted-foreground text-sm">Nenhum registro encontrado.</div>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-border/60">
-          <table className="w-full text-xs">
-            <thead>
-              <tr className="border-border/60 border-b bg-accent/20 text-muted-foreground">
-                <th className="px-3 py-2.5 text-left">When</th>
-                <th className="px-3 py-2.5 text-left">Who</th>
-                <th className="px-3 py-2.5 text-left">Action</th>
-                <th className="px-3 py-2.5 text-left">Node</th>
-                <th className="px-3 py-2.5 text-left">Field</th>
-                <th className="px-3 py-2.5 text-left">Before</th>
-                <th className="px-3 py-2.5 text-left">After</th>
-              </tr>
-            </thead>
-            <tbody>
-              {entries.map((e) => (
-                <tr className="border-border/40 border-b last:border-0 hover:bg-accent/10" key={e.id}>
-                  <td className="px-3 py-2.5 text-muted-foreground whitespace-nowrap">
-                    {new Date(e.created_at).toLocaleString()}
-                  </td>
-                  <td className="px-3 py-2.5 font-medium">{e.user_name}</td>
-                  <td className={`px-3 py-2.5 font-semibold uppercase tracking-wide ${actionColor(e.action)}`}>
-                    {e.action}
-                  </td>
-                  <td className="px-3 py-2.5">
-                    <span className="font-mono">{e.node_kind}</span>
-                    <span className="ml-1 text-muted-foreground">{e.node_id.slice(0, 8)}…</span>
-                  </td>
-                  <td className="px-3 py-2.5 font-mono text-muted-foreground">{e.field_key ?? '—'}</td>
-                  <td className="max-w-[160px] truncate px-3 py-2.5 text-muted-foreground">
-                    {formatValue(e.old_value)}
-                  </td>
-                  <td className="max-w-[160px] truncate px-3 py-2.5">
-                    {formatValue(e.new_value)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <ul className="flex flex-col">
+          {entries.map((e) => (
+            <li
+              className="group flex items-start gap-3 border-border/40 border-b py-3 last:border-0"
+              key={e.id}
+            >
+              <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${actionDot[e.action]}`} />
+              <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <p className="text-sm leading-snug">
+                  {describe(e)}
+                  {e.action === 'update' && (
+                    <span className="text-muted-foreground">
+                      {' '}
+                      ({formatValue(e.old_value)} → {formatValue(e.new_value)})
+                    </span>
+                  )}
+                </p>
+                <p className="text-muted-foreground text-xs">{relativeTime(e.created_at)}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
       )}
 
       {hasMore && (
@@ -137,7 +149,7 @@ export function AuditLogTab() {
           }}
           type="button"
         >
-          Load more
+          Carregar mais
         </button>
       )}
     </div>

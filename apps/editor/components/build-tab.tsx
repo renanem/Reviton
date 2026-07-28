@@ -12,6 +12,7 @@ import {
   TooltipTrigger,
 } from '@/components/toolbar-tooltip'
 import { cn } from '@/lib/utils'
+import { MepFamiliesPanel } from './mep-families-panel'
 
 /**
  * Raw structure-tool kinds the Build tab can activate. These map 1:1 to the
@@ -120,11 +121,7 @@ const MEP_ELECTRICAL_ITEMS: MepItem[] = [
     kind: 'electrical-device',
   },
 ]
-const MEP_ITEMS: MepItem[] = [
-  ...MEP_HVAC_ITEMS,
-  ...MEP_PLUMBING_ITEMS,
-  ...MEP_ELECTRICAL_ITEMS,
-]
+const MEP_ITEMS: MepItem[] = [...MEP_HVAC_ITEMS, ...MEP_PLUMBING_ITEMS, ...MEP_ELECTRICAL_ITEMS]
 
 /**
  * Activate a raw structure draw/cursor tool. Mirrors the editor's own
@@ -532,6 +529,8 @@ export function BuildTab() {
               </span>
             </div>
           ) : null}
+
+          <MepFamiliesPanel />
         </div>
       ) : null}
     </div>

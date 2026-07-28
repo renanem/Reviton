@@ -2,12 +2,27 @@ import { createServerClient } from '@supabase/ssr'
 import { type NextRequest, NextResponse } from 'next/server'
 
 const PUBLIC_PATHS = ['/login', '/privacy', '/terms', '/api']
+const MOCK_AUTH_ENABLED = process.env.NEXT_PUBLIC_AUTH_MODE === 'mock'
+const MOCK_AUTH_COOKIE = 'pascal_mock_user'
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
 
   // Skip middleware for public paths
   if (PUBLIC_PATHS.some((p) => pathname.startsWith(p))) {
+    return NextResponse.next()
+  }
+
+  if (MOCK_AUTH_ENABLED) {
+    const mockUser = request.cookies.get(MOCK_AUTH_COOKIE)?.value
+    if (!mockUser) {
+      const loginUrl = new URL('/login', request.url)
+      loginUrl.searchParams.set('next', pathname)
+      return NextResponse.redirect(loginUrl)
+    }
+    if (pathname.startsWith('/admin') && mockUser !== 'admin') {
+      return NextResponse.redirect(new URL('/', request.url))
+    }
     return NextResponse.next()
   }
 
@@ -29,7 +44,9 @@ export async function middleware(request: NextRequest) {
     },
   )
 
-  const { data: { user } } = await supabase.auth.getUser()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
 
   if (!user) {
     const loginUrl = new URL('/login', request.url)
@@ -53,5 +70,7 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|icons|fonts|.*\\.webp|.*\\.png|.*\\.svg).*)'],
+  matcher: [
+    '/((?!_next/static|_next/image|favicon.ico|icons|fonts|.*\\.webp|.*\\.png|.*\\.svg).*)',
+  ],
 }

@@ -1,6 +1,6 @@
 'use client'
 
-import { emitter, type GridEvent, WaterLineNode, useScene } from '@pascal-app/core'
+import { emitter, type GridEvent, useScene, WaterLineNode } from '@pascal-app/core'
 import {
   CursorSphere,
   DimensionPill,
@@ -64,6 +64,7 @@ const WaterLineTool = () => {
   systemRef.current = system
   const diameterRef = useRef(diameter)
   diameterRef.current = diameter
+  const activeRunIdRef = useRef<WaterLineNode['id'] | null>(null)
 
   useEffect(() => {
     if (!activeLevelId) return
@@ -102,6 +103,21 @@ const WaterLineTool = () => {
     const commitSegment = (start: [number, number, number], end: [number, number, number]) => {
       const length = Math.hypot(end[0] - start[0], end[1] - start[1], end[2] - start[2])
       if (length < 1e-4) return
+      const activeRunId = activeRunIdRef.current
+      const activeRun = activeRunId ? useScene.getState().nodes[activeRunId] : null
+      if (
+        activeRun?.type === 'water-line' &&
+        activeRun.system === systemRef.current &&
+        activeRun.diameter === diameterRef.current
+      ) {
+        useScene.getState().updateNode(activeRun.id, {
+          path: [...activeRun.path, end],
+        })
+        triggerSFX('sfx:item-place')
+        setDraftStart(end)
+        setSnapTarget(null)
+        return
+      }
       const node = WaterLineNode.parse({
         ...waterLineDefinition.defaults(),
         path: [start, end],
@@ -109,6 +125,7 @@ const WaterLineTool = () => {
         system: systemRef.current,
       })
       useScene.getState().createNode(node, activeLevelId)
+      activeRunIdRef.current = node.id
       triggerSFX('sfx:item-place')
       setDraftStart(end)
       setSnapTarget(null)
@@ -125,6 +142,7 @@ const WaterLineTool = () => {
       const start = startRef.current
       if (!start) {
         triggerSFX('sfx:grid-snap')
+        activeRunIdRef.current = null
         setDraftStart(point)
         return
       }
@@ -163,6 +181,7 @@ const WaterLineTool = () => {
     const onCancel = () => {
       if (!startRef.current) return
       markToolCancelConsumed()
+      activeRunIdRef.current = null
       setDraftStart(null)
       setCursorPos(null)
       setSnapTarget(null)

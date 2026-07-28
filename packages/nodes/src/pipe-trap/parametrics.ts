@@ -1,4 +1,9 @@
 import type { ParametricDescriptor } from '@pascal-app/core'
+import {
+  MepPositionElevationField,
+  MepRunHostingField,
+  MepRunLevelField,
+} from '../shared/mep-instance-fields'
 import type { PipeTrapNode } from './schema'
 
 export const pipeTrapParametrics: ParametricDescriptor<PipeTrapNode> = {
@@ -14,6 +19,14 @@ export const pipeTrapParametrics: ParametricDescriptor<PipeTrapNode> = {
     {
       label: 'Placement',
       fields: [{ key: 'position', kind: 'vec3' }],
+    },
+    {
+      label: 'MEP Instance',
+      fields: [
+        { key: 'levelId', kind: 'custom', component: MepRunLevelField },
+        { key: 'hosting', kind: 'custom', component: MepRunHostingField },
+        { key: 'elevation', kind: 'custom', component: MepPositionElevationField },
+      ],
     },
   ],
 }

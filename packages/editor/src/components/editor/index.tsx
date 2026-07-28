@@ -141,6 +141,7 @@ export interface EditorProps {
    * only while a node is selected.
    */
   inspectorFooter?: ReactNode
+  canEditField?: (nodeKind: string, fieldKey: string) => boolean
 
   projectId?: string | null
 
@@ -1075,6 +1076,7 @@ export default function Editor({
   viewerToolbarLeft,
   viewerToolbarRight,
   inspectorFooter,
+  canEditField,
   projectId,
   onLoad,
   onSave,
@@ -1343,7 +1345,7 @@ export default function Editor({
                   )}
                   {!(isVersionPreviewMode || isCaptureMode || isStudioMode) && (
                     <div className="pointer-events-auto">
-                      <PanelManager inspectorFooter={inspectorFooter} />
+                      <PanelManager canEditField={canEditField} inspectorFooter={inspectorFooter} />
                     </div>
                   )}
                   {!isCaptureMode && (
@@ -1423,7 +1425,7 @@ export default function Editor({
               <ActionMenu />
             </div>
             <div className="pointer-events-auto">
-              <PanelManager />
+              <PanelManager canEditField={canEditField} />
             </div>
             <div className="pointer-events-auto">
               <HelperManager />

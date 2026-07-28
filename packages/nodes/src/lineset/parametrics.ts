@@ -1,4 +1,9 @@
 import type { ParametricDescriptor } from '@pascal-app/core'
+import {
+  MepPathElevationField,
+  MepRunHostingField,
+  MepRunLevelField,
+} from '../shared/mep-instance-fields'
 import type { LinesetNode } from './schema'
 
 export const linesetParametrics: ParametricDescriptor<LinesetNode> = {
@@ -31,6 +36,14 @@ export const linesetParametrics: ParametricDescriptor<LinesetNode> = {
           key: 'insulated',
           kind: 'boolean',
         },
+      ],
+    },
+    {
+      label: 'MEP Instance',
+      fields: [
+        { key: 'levelId', kind: 'custom', component: MepRunLevelField },
+        { key: 'hosting', kind: 'custom', component: MepRunHostingField },
+        { key: 'elevation', kind: 'custom', component: MepPathElevationField },
       ],
     },
   ],
